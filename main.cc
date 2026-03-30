@@ -4,7 +4,7 @@
 #include <iostream>
 
 //Function definition for monte carlo simulation
-double monteCarlo(int samples, double St0, double strike, double sigma, double r);
+double monteCarlo(int samples, double St0, double strike, double sigma, double r, double T);
 
 int main(){
     //Example inputs
@@ -13,12 +13,13 @@ int main(){
     double strike = 105.0;       //Strike price (K)
     double sigma = 0.20;         //Volatility (20%)
     double r = 0.05;             //Risk-free interest rate (5%)
+    double T = 1.0;
 
-    std::cout << "Running Monte Carlo simulation..." << std::endl;
+    std::cout << "Running Monte Carlo simulation" << std::endl;
     std::cout << "Samples: " << samples << std::endl;
 
     //Call the function and store the result
-    double estimatedPrice = monteCarlo(samples, St0, strike, sigma, r);
+    double estimatedPrice = monteCarlo(samples, St0, strike, sigma, r, T);
 
 
     std::cout << "-----------------------------------" << std::endl;
@@ -29,10 +30,9 @@ int main(){
 
 
 //Monte Carlo implementation.
-double monteCarlo(int samples, double St0, double strike, double sigma, double r){
-    int t = 0;
-    double mu_t = (r - 0.5 * sigma * sigma) * t;
-    double sigma_sqrt_t = sigma * sqrt(t);
+double monteCarlo(int samples, double St0, double strike, double sigma, double r, double T){
+    double mu_t = (r - 0.5 * sigma * sigma) * T;
+    double sigma_sqrt_t = sigma * sqrt(T);
     double total_payoff = 0.0;
 
     PRNG myGenerator(1);
@@ -48,7 +48,7 @@ double monteCarlo(int samples, double St0, double strike, double sigma, double r
 
     total_payoff = total_payoff/samples;
 
-    double payoff_value = exp(-r * t) * total_payoff;
+    double payoff_value = exp(-r * T) * total_payoff;
 
     return payoff_value;
 }
