@@ -1,11 +1,9 @@
 #include "PRNG.h"
 #include <random>
 
-double mersenneTwister(unsigned long seed){
-    std::mt19937 mt(seed);
+PRNG::PRNG(unsigned long seed) : mt(seed), dist(0.0, 1.0) {}
 
-    std::normal_distribution<double> dist(0.0, 1.0);
-
-    double x = dist(mt);
-    return x;
+//This just generates and returns the next number
+double PRNG::getStandardNormal() {
+    return dist(mt);
 }

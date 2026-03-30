@@ -1,12 +1,30 @@
 #include <math.h>
 #include "PRNG.h"
 #include <algorithm>
+#include <iostream>
 
 //Function definition for monte carlo simulation
 double monteCarlo(int samples, double St0, double strike, double sigma, double r);
 
 int main(){
-    
+    //Example inputs
+    int samples = 1000000;       //Number of simulation paths (higher = more accurate, but slower)
+    double St0 = 100.0;          //Initial stock price (S_0)
+    double strike = 105.0;       //Strike price (K)
+    double sigma = 0.20;         //Volatility (20%)
+    double r = 0.05;             //Risk-free interest rate (5%)
+
+    std::cout << "Running Monte Carlo simulation..." << std::endl;
+    std::cout << "Samples: " << samples << std::endl;
+
+    //Call the function and store the result
+    double estimatedPrice = monteCarlo(samples, St0, strike, sigma, r);
+
+
+    std::cout << "-----------------------------------" << std::endl;
+    std::cout << "Estimated Option Price: $" << estimatedPrice << std::endl;
+
+    return 0;
 }
 
 
@@ -17,14 +35,14 @@ double monteCarlo(int samples, double St0, double strike, double sigma, double r
     double sigma_sqrt_t = sigma * sqrt(t);
     double total_payoff = 0.0;
 
-    int seed = 1;
+    PRNG myGenerator(1);
 
     for(int i = 0; i < samples; ++i){
-        double randVariate = mersenneTwister(seed); //Probably more efficient to take this outside for loop and store No. of samples worth of random numbers first.
+        double randVariate = myGenerator.getStandardNormal(); //Probably more efficient to take this outside for loop and store No. of samples worth of random numbers first.
 
         double S_T = St0 * exp(mu_t + sigma_sqrt_t * randVariate);
 
-        double path_payoff = std::max(S_T - strike, 0);
+        double path_payoff = std::max(S_T - strike, 0.0);
         total_payoff += path_payoff;
     }
 
