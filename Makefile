@@ -1,6 +1,6 @@
 # Compiler settings
 CXX = g++
-CXXFLAGS = -Wall -Wextra -std=c++17 -g
+CXXFLAGS = -O3 -Wall -Wextra -std=c++17 -g -fopenmp
 
 # The name of your final executable
 EXEC = main
