@@ -9,6 +9,8 @@ double monteCarloSerial(int samples, double St0, double strike, double sigma, do
 
 double monteCarloParallel(int samples, double St0, double strike, double sigma, double r, double T);
 
+double monteCarloAntithetic(int samples, double St0, double strike, double sigma, double r, double T);
+
 int main(){
     //Example inputs
     int samples = 1000000;       //Number of simulation paths (higher = more accurate, but slower)
@@ -18,23 +20,34 @@ int main(){
     double r = 0.05;             //Risk-free interest rate (5%)
     double T = 1.0;
 
+    double expectedValue = 8.0213;
+
     std::cout << "Running Monte Carlo simulation" << std::endl;
     std::cout << "Samples: " << samples << std::endl;
 
     //Call the function and store the result
     double startSerial = omp_get_wtime();
     double estimatedPriceSerial = monteCarloSerial(samples, St0, strike, sigma, r, T);
+    double valueDiffSerial = abs(expectedValue - estimatedPriceSerial);
     double endSerial = omp_get_wtime();
     double serialTime = endSerial - startSerial;
 
     double startParallel = omp_get_wtime();
     double estimatedPriceParallel = monteCarloParallel(samples, St0, strike, sigma, r, T);
+    double valueDiffParallel = abs(expectedValue - estimatedPriceParallel);
     double endParallel = omp_get_wtime();
     double parallelTime = endParallel - startParallel;
 
+    double startAntithetic = omp_get_wtime();
+    double estimatedPriceAntithetic = monteCarloAntithetic(samples, St0, strike, sigma, r, T);
+    double valueDiffAntithetic = abs(expectedValue - estimatedPriceAntithetic);
+    double endAntithetic = omp_get_wtime();
+    double antitheticTime = endAntithetic - startAntithetic;
+
     std::cout << "-----------------------------------" << std::endl;
-    std::cout << "Estimated Option Price (Serial): $" << estimatedPriceSerial << " Took: " << serialTime << " seconds" << std::endl;
-    std::cout << "Estimated Option Price (Parallel): $" << estimatedPriceParallel << " Took: " << parallelTime << " seconds" << std::endl;
+    std::cout << "Estimated Option Price (Serial): €" << estimatedPriceSerial << " Took: " << serialTime << " seconds. Difference from expected = " << valueDiffSerial << std::endl;
+    std::cout << "Estimated Option Price (Parallel): €" << estimatedPriceParallel << " Took: " << parallelTime << " seconds. Difference from expected = " << valueDiffParallel << std::endl;
+    std::cout << "Estimated Option Price (Antithetic): €" << estimatedPriceAntithetic << " Took: " << antitheticTime << " seconds. Difference from expected = " << valueDiffAntithetic << std::endl;
 
     return 0;
 }
@@ -90,6 +103,45 @@ double monteCarloParallel(int samples, double St0, double strike, double sigma, 
     }
 
     total_payoff = total_payoff/samples;
+
+    double payoff_value = exp(-r * T) * total_payoff;
+
+    return payoff_value;
+}
+
+//Parallel monte carlo with antithetic variables to reduce variance
+double monteCarloAntithetic(int samples, double St0, double strike, double sigma, double r, double T){
+    double mu_t = (r - 0.5 * sigma * sigma) * T;
+    double sigma_sqrt_t = sigma * sqrt(T);
+    double total_payoff = 0.0;
+
+    //Do two paths per loop so only need half the amount of samples
+    int halfSamples = samples / 2;
+
+    #pragma omp parallel
+    { 
+        int thread_id = omp_get_thread_num();
+        PRNG myGenerator(1 + thread_id);
+
+        #pragma omp for reduction(+:total_payoff)
+        for(int i = 0; i < halfSamples; ++i){
+
+            double Z = myGenerator.getStandardNormal(); 
+
+            //Positive path calculation
+            double S_T1 = St0 * exp(mu_t + sigma_sqrt_t * Z);
+            double payoff1 = std::max(S_T1 - strike, 0.0);
+
+            //Negative path calculation
+            double S_T2 = St0 * exp(mu_t + sigma_sqrt_t * (-Z));
+            double payoff2 = std::max(S_T2 - strike, 0.0);
+
+            //Add both to total
+            total_payoff += (payoff1 + payoff2);
+        }
+    }
+
+    total_payoff = total_payoff / samples;
 
     double payoff_value = exp(-r * T) * total_payoff;
 
